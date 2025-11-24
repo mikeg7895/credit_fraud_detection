@@ -1,0 +1,60 @@
+services:
+  model-service:
+    build:
+      context: ./model-service
+      dockerfile: Dockerfile
+    container_name: model-service
+    depends_on:
+      - redis
+    environment:
+      - REDIS_HOST=redis
+    volumes:
+      - ./model-service/:/model_service/
+    networks:
+      - credit-fraud-network
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: backend
+    ports:
+      - "8000:8000"
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_DB=0
+      - QUEUE_NAME=credit_fraud_queue
+    volumes:
+      - ./backend/:/backend/
+    depends_on:
+      - model-service
+    networks:
+      - credit-fraud-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: frontend
+    ports:
+      - "8501:8501"
+    depends_on:
+      - backend
+    volumes:
+      - ./frontend/:/frontend/
+    networks:
+      - credit-fraud-network
+
+  redis:
+    image: "redis:alpine"
+    container_name: redis
+    ports:
+      - "6379:6379"
+    environment:
+      - REDIS_DB=0
+    networks:
+      - credit-fraud-network
+
+networks:
+  credit-fraud-network:
