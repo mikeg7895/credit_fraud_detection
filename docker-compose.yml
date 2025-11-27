@@ -6,8 +6,11 @@ services:
     container_name: model-service
     depends_on:
       - redis
+      - mlflow
     environment:
       - REDIS_HOST=redis
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
+      - MLFLOW_TRACKING_INSECURE_TLS=true
     volumes:
       - ./model-service/:/model_service/
     networks:
@@ -43,6 +46,34 @@ services:
       - backend
     volumes:
       - ./frontend/:/frontend/
+    networks:
+      - credit-fraud-network
+
+  mlflow:
+    build:
+      context: ./mlflow
+      dockerfile: Dockerfile
+    container_name: mlflow
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./mlflow:/mlflow
+      - /tmp/mlflow:/tmp/mlflow
+    environment:
+      - MLFLOW_BACKEND_STORE_URI=sqlite:////mlflow/mlflow.db
+      - MLFLOW_DEFAULT_ARTIFACT_ROOT=/tmp/mlflow/artifacts
+      - GUNICORN_CMD_ARGS=--timeout 300
+      - MLFLOW_HTTP_REQUEST_HOST_ALLOWED="*"
+      - MLFLOW_CORS_ORIGINS="*"
+    command:
+      [
+        "--backend-store-uri", "sqlite:////mlflow/mlflow.db",
+        "--default-artifact-root", "/tmp/mlflow/artifacts",
+        "--host", "0.0.0.0",
+        "--port", "5000",
+        "--serve-artifacts",
+      ]
+    user: "${UID:-1000}:${GID:-1000}"
     networks:
       - credit-fraud-network
 
